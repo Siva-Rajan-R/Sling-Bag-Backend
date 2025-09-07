@@ -1,0 +1,192 @@
+from database.models.users import UsersAddress,UsersCart,Users
+from database.models.products import Products
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import update,delete,select
+from datetime import datetime,timedelta,timezone
+from fastapi.exceptions import HTTPException
+from input_formats.dicts.product_dict import ProductDict
+from pydantic import EmailStr
+from security.generate_unique_id import create_unique_id
+from security.generate_token import create_access_token,create_refresh_token
+from icecream import ic
+
+
+class UserAddressCrud:
+    def __init__(self,session:AsyncSession,user_id:str):
+        self.session=session
+        self.user_id=user_id
+
+    # pending implementation for user verification
+
+    async def add_update(self,user_address:str,user_mobile_number:str):
+        try:
+            async with self.session.begin():
+                user_addr_to_update=update(UsersAddress).where(UsersAddress.user_id==self.user_id).values(
+                    user_id=self.user_id,
+                    address=user_address,
+                    mobile_number=user_mobile_number,
+                    datetime=datetime.now(timezone.utc)
+                ).returning(UsersAddress.id)
+
+                user_addr_id=(await self.session.execute(user_addr_to_update)).scalar_one_or_none()
+
+                if not user_addr_id:
+                    user_addr_to_add=UsersAddress(
+                        user_id=self.user_id,
+                        address=user_address,
+                        mobile_number=user_mobile_number,
+                        datetime=datetime.now(timezone.utc)
+                    )
+
+                    self.session.add(user_addr_to_add)
+                
+                return "user address added or updated successfully"
+        
+        except HTTPException:
+            raise
+
+        except Exception as e:
+            raise HTTPException(
+                status_code=500,
+                detail=f"something went wrong while adding or updating user address {e}"
+            )
+    
+    # pending implementation for user verification
+    async def fetch_address(self):
+        try:
+            user_adddress=await self.session.execute(
+                select(
+                    UsersAddress.id,
+                    UsersAddress.address,
+                    UsersAddress.mobile_number
+                ).where(
+                    UsersAddress.user_id==self.user_id
+                )
+            )
+
+            return user_adddress.mappings().all()
+        
+        except HTTPException:
+            raise
+
+        except Exception as e:
+            raise HTTPException(
+                status_code=500,
+                detail=f"something went wrong while fetching user address {e}"
+            )
+        
+class UserCartCrud:
+    def __init__(self,session:AsyncSession,user_id:str):
+        self.session=session
+        self.user_id=user_id
+
+    # pending implementation for user verification
+    async def add_update(self,product_id:str,quantity:int):
+        try:
+            async with self.session.begin():
+                product_price=(await self.session.execute(select(Products.price).where(Products.id==product_id))).scalar_one_or_none()
+                ic(product_price)
+                if not product_price:
+                    raise HTTPException(
+                        status_code=404,
+                        detail='product id not found'
+                    )
+                
+                cart_to_update=update(UsersCart).where(UsersCart.product_id==product_id).values(
+                    quantity=quantity,
+                    total_price=quantity*product_price
+                ).returning(UsersCart.id)
+
+                cart_id=(await self.session.execute(cart_to_update)).scalar_one_or_none()
+                ic(cart_id)
+                if not cart_id:
+                    ic("ulla")
+                    self.session.add(
+                        UsersCart(
+                            user_id=self.user_id,
+                            product_id=product_id,
+                            quantity=quantity,
+                            total_price=quantity*product_price,
+                            datetime=datetime.now(timezone.utc)
+                        )
+                    )
+
+                return "user cart added successfully"
+        
+        except HTTPException:
+            raise
+
+        except Exception as e:
+            raise HTTPException(
+                status_code=500,
+                detail=f"soemthing went wrong while adding a user cart {e}"
+            )
+    
+    async def fetch_user_cart(self):
+        try:
+            user_carts=await self.session.execute(
+                select(
+                    UsersCart.product_id,
+                    UsersCart.quantity,
+                    UsersCart.total_price,
+                    Products.category,
+                    Products.title,
+                    Products.description,
+                    Products.price,
+                    Products.image_urls
+
+
+                )
+                .join(Products,Products.id==UsersCart.product_id,full=True,isouter=True)
+                .where(UsersCart.user_id==self.user_id)
+            )
+
+            return {'user_carts':user_carts.mappings().all()}
+        
+        except HTTPException:
+            raise
+
+        except Exception as e:
+            raise HTTPException(
+                status_code=500,
+                detail=f"something went wrong while fetching user cart {e}"
+            )
+        
+
+class UsersCrud:
+    def __init__(self,session:AsyncSession):
+        self.session=session
+
+    async def add_user(self,user_name:str,email:EmailStr,profile_url:str):
+        try:
+            async with self.session.begin():
+                user_id=(await self.session.execute(select(Users.id).where(Users.email==email))).scalar_one_or_none()
+                if not user_id:
+                    user_id=create_unique_id(user_name)
+
+                    user_to_add=Users(
+                        id=user_id,
+                        name=user_name,
+                        email=email,
+                        profile_pic_url=profile_url,
+                        datetime=datetime.now(timezone.utc)
+                    )
+
+                    self.session.add(user_to_add)
+
+                refresh_token=create_refresh_token({'user_id':user_id})
+                access_token=create_access_token(refresh_token=refresh_token)
+
+                return {
+                    'access_token':access_token,
+                    'refresh_token':refresh_token
+                }
+        
+        except HTTPException:
+            raise
+
+        except Exception as e:
+            raise HTTPException(
+                status_code=500,
+                detail=f"something went wrong while adding user {e}"
+            )
