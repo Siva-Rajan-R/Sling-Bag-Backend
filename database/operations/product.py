@@ -1,5 +1,6 @@
-from sqlalchemy import select,delete,update
+from sqlalchemy import select,delete,update,func
 from database.models.products import Products,ProductsImages,ProductCategoryEnum
+from database.models.users import UsersCart
 from database.operations.user import UserCartCrud,HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from datetime import datetime,timezone
@@ -103,7 +104,12 @@ class ProductCrud(__ProductCrudInputs):
                     Products.description,
                     Products.price,
                     Products.category,
-                    Products.image_urls
+                    Products.image_urls,
+                    func.coalesce(UsersCart.quantity,0).label('cart_quantity'),
+                ).join(
+                    UsersCart,
+                    (UsersCart.product_id==Products.id)&(UsersCart.user_id==self.user_id),
+                    isouter=True
                 )
             )
 

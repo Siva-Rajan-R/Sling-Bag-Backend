@@ -20,7 +20,7 @@ async def add_product(
     price:float=Form(...),
     category:ProductCategoryEnum=Form(...),
     images:List[UploadFile]=File(...),
-    is_latest:bool=Query(False),
+    is_latest:bool=Form(False),
     session:AsyncSession=Depends(get_async_db),
 ):
     # need to be change bgt

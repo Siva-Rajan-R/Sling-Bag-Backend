@@ -2,6 +2,7 @@ from database.models.users import UsersAddress,UsersCart,Users
 from database.models.products import Products
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import update,delete,select
+from sqlalchemy import func
 from datetime import datetime,timedelta,timezone
 from fastapi.exceptions import HTTPException
 from input_formats.dicts.product_dict import ProductDict
@@ -117,6 +118,7 @@ class UserCartCrud:
             raise
 
         except Exception as e:
+            ic(f"soemthing went wrong while adding a user cart {e}")
             raise HTTPException(
                 status_code=500,
                 detail=f"soemthing went wrong while adding a user cart {e}"
@@ -147,9 +149,28 @@ class UserCartCrud:
             raise
 
         except Exception as e:
+            ic(f"something went wrong while fetching user cart {e}")
             raise HTTPException(
                 status_code=500,
                 detail=f"something went wrong while fetching user cart {e}"
+            )
+        
+    async def fetch_user_cart_count(self):
+        try:
+            cart_count=await self.session.execute(
+                select(func.coalesce(func.sum(UsersCart.quantity),0)).where(UsersCart.user_id==self.user_id)
+            )
+
+            return {'cart_count':cart_count.scalar_one()}
+        
+        except HTTPException:
+            raise
+
+        except Exception as e:
+            ic(f"something went wrong while fetching user cart count {e}")
+            raise HTTPException(
+                status_code=500,
+                detail=f"something went wrong while fetching user cart count {e}"
             )
         
 
