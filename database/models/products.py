@@ -11,7 +11,7 @@ class Products(Base):
     price=Column(Integer,nullable=False)
     category=Column(Enum(ProductCategoryEnum),nullable=False)
     image_urls=Column(ARRAY(String),nullable=False)
-    is_latest=Column(Boolean,default=True,nullable=False)
+    is_latest=Column(Boolean,default=False,nullable=False)
     datetime=Column(TIMESTAMP(timezone=True),nullable=False)
 
     product_image=relationship("ProductsImages",back_populates="product",cascade="all, delete-orphan")

@@ -6,6 +6,7 @@ from database.operations.product import ProductCrud,AsyncSession
 from database.main import get_async_db
 from api.schemas.product import ProductDeleteSchema
 from api.dependencies.token_verification import verify
+from typing import Optional
 
 router=APIRouter(
     tags=["Product CRUD"]
@@ -42,8 +43,8 @@ async def delete_product(del_inp:ProductDeleteSchema,session:AsyncSession=Depend
     return await ProductCrud(session=session,user_id='').delete_product(product_id=del_inp.product_id)
 
 @router.get('/product')
-async def fetch_product(session:AsyncSession=Depends(get_async_db)):
-    return await ProductCrud(session=session,user_id='').fetch_product()
+async def fetch_product(latest:Optional[bool]=Query(False),session:AsyncSession=Depends(get_async_db)):
+    return await ProductCrud(session=session,user_id='').fetch_product(latest)
 
 @router.get('/{product_id}/{image_id}')
 async def fetch_product_image(product_id:str,image_id:str,session:AsyncSession=Depends(get_async_db)):

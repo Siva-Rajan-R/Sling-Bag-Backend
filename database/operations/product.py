@@ -1,4 +1,4 @@
-from sqlalchemy import select,delete,update,func
+from sqlalchemy import select,delete,update,func,or_
 from database.models.products import Products,ProductsImages,ProductCategoryEnum
 from database.models.users import UsersCart
 from database.operations.user import UserCartCrud,HTTPException
@@ -95,8 +95,13 @@ class ProductCrud(__ProductCrudInputs):
                 detail=f"something went wrong while deleting product {e}"
             )
         
-    async def fetch_product(self):
+    async def fetch_product(self,latest:Optional[bool]=False):
         try:
+            condition=(or_(Products.is_latest==True,Products.is_latest==False))
+            if latest:
+                condition=(
+                    Products.is_latest==True
+                )
             products=await self.session.execute(
                 select(
                     Products.id,
@@ -105,12 +110,16 @@ class ProductCrud(__ProductCrudInputs):
                     Products.price,
                     Products.category,
                     Products.image_urls,
+                    Products.is_latest,
                     func.coalesce(UsersCart.quantity,0).label('cart_quantity'),
                 ).join(
                     UsersCart,
                     (UsersCart.product_id==Products.id)&(UsersCart.user_id==self.user_id),
                     isouter=True
+                ).where(
+                    condition
                 )
+            
             )
 
             return {'products':products.mappings().all()}
