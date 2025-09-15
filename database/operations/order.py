@@ -1,13 +1,13 @@
 from sqlalchemy import select,delete,update
 from database.models.orders import Orders,OrderStatusEnum
-from database.models.users import UsersCart
+from database.models.users import UsersCart,Users,UsersAddress
 from database.operations.user import UserCartCrud,HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from datetime import datetime,timezone
 from security.generate_unique_id import create_unique_id
 from typing import Optional
 from enum import Enum
-
+from icecream import ic
 
 class OrdersCrud:
     def __init__(self,session:AsyncSession,user_id:str):
@@ -23,10 +23,13 @@ class OrdersCrud:
         try:
             async with self.session.begin():
                 user_cart=await UserCartCrud(session=self.session,user_id=self.user_id).fetch_user_cart()
+                ic(user_cart)
+                products=[self.serialize_row(row) for row in user_cart["user_carts"]]
+                ic(products)
                 if user_cart["user_carts"]!=[]:
                     order_toadd=Orders(
                         user_id=self.user_id,
-                        products=[self.serialize_row(row) for row in user_cart["user_carts"]],
+                        products=products,
                         status=OrderStatusEnum.WAITING,
                         datetime=datetime.now(timezone.utc)
                     )
@@ -45,6 +48,7 @@ class OrdersCrud:
             raise
 
         except Exception as e:
+            ic(f"something went wrong while adding user order {e}")
             raise HTTPException(
                 status_code=500,
                 detail=f"something went wrong while adding user order {e}"
@@ -108,8 +112,17 @@ class OrdersCrud:
                 Orders.id,
                 Orders.products,
                 Orders.status,
-                Orders.datetime
+                Orders.datetime,
+                Users.name,
+                Users.email,
+                UsersAddress.mobile_number,
+                UsersAddress.address,
+            ).join(
+                Users,Orders.user_id==Users.id,isouter=True,full=True
+            ).join(
+                UsersAddress,UsersAddress.user_id==Orders.user_id,isouter=True,full=True
             )
+            
             if isfor_all_orders:
                 return (await self.session.execute(execute_statement)).mappings().all()
             

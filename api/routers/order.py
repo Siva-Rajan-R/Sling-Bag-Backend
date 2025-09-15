@@ -11,8 +11,8 @@ router=APIRouter(
 )
 
 @router.post('/order')
-async def add_order(session:AsyncSession=Depends(get_async_db),user_id:str=Depends(verify)):
-    return await OrdersCrud(session=session,user_id=user_id).add_order()
+async def add_order(session:AsyncSession=Depends(get_async_db)):
+    return await OrdersCrud(session=session,user_id='').add_order()
 
 @router.put("/order/status")
 async def update_order_status(ord_sts_inp:OrderStatusUpdateSchema,session:AsyncSession=Depends(get_async_db),user_id:str=Depends(verify)):
@@ -23,5 +23,5 @@ async def delete_order(session:AsyncSession=Depends(get_async_db),user_id:str=De
     return await OrdersCrud(session=session,user_id=user_id).delete_order()
 
 @router.get("/orders")
-async def fetch_orders(all:bool=Query(False),session:AsyncSession=Depends(get_async_db),user_id:str=Depends(verify)):
-    return await OrdersCrud(session=session,user_id=user_id).fetch_order(isfor_all_orders=all)
+async def fetch_orders(all:bool=Query(False),session:AsyncSession=Depends(get_async_db)):
+    return await OrdersCrud(session=session,user_id='').fetch_order(isfor_all_orders=all)

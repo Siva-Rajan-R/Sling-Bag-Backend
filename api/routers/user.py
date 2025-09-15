@@ -19,12 +19,12 @@ router=APIRouter(
 TOKENS={}
 # for user address
 @router.post("/user/address")
-async def add_address(user_addr_inp:UserAddressSchema,session:AsyncSession=Depends(get_async_db),user_id:str=Depends(verify)):
-    return await UserAddressCrud(session=session,user_id=user_id).add_update(user_address=user_addr_inp.address,user_mobile_number=user_addr_inp.mobile_number)
+async def add_address(user_addr_inp:UserAddressSchema,session:AsyncSession=Depends(get_async_db)):
+    return await UserAddressCrud(session=session,user_id='').add_update(user_address=user_addr_inp.address,user_mobile_number=user_addr_inp.mobile_number)
 
 @router.get("/user/address")
-async def fetch_address(session:AsyncSession=Depends(get_async_db),user_id:str=Depends(verify)):
-    return await UserAddressCrud(session=session,user_id=user_id).fetch_address()
+async def fetch_address(session:AsyncSession=Depends(get_async_db)):
+    return await UserAddressCrud(session=session,user_id='').fetch_address()
 
 
 # for user cart

@@ -55,7 +55,7 @@ class UserAddressCrud:
     # pending implementation for user verification
     async def fetch_address(self):
         try:
-            user_adddress=await self.session.execute(
+            user_adddress=(await self.session.execute(
                 select(
                     UsersAddress.id,
                     UsersAddress.address,
@@ -63,14 +63,24 @@ class UserAddressCrud:
                 ).where(
                     UsersAddress.user_id==self.user_id
                 )
-            )
-
-            return user_adddress.mappings().all()
+            )).mappings().all()
+            ic(user_adddress)
+            data=user_adddress[0]['address'].split(',')
+            ic(data)
+            return {
+                'street':data[0],
+                'city':data[1],
+                'state':data[2],
+                'zipcode':data[3],
+                'country':data[4],
+                'mobile_number':user_adddress[0]['mobile_number']
+            }
         
         except HTTPException:
             raise
 
         except Exception as e:
+            ic(f"something went wrong while fetching user address {e}")
             raise HTTPException(
                 status_code=500,
                 detail=f"something went wrong while fetching user address {e}"
