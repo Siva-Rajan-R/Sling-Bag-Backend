@@ -76,6 +76,7 @@ class OrdersCrud:
             raise
 
         except Exception as e:
+            ic(f"something went wrong while updating order status {e}")
             raise HTTPException(
                 status_code=500,
                 detail=f"something went wrong while updating order status {e}"
@@ -132,6 +133,7 @@ class OrdersCrud:
             raise
 
         except Exception as e:
+            ic(f"Something went wrong while fetching orders {e}")
             return HTTPException(
                 status_code=500,
                 detail=f"Something went wrong while fetching orders {e}"
