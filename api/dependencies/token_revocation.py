@@ -21,6 +21,7 @@ def revoke(request:Request):
         raise
 
     except Exception as e:
+        ic(f"something went wrong while verifying token {e}")
         raise HTTPException(
             status_code=500,
             detail=f"something went wrong while verifying token {e}"

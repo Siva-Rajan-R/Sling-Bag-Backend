@@ -3,6 +3,7 @@ import secrets
 from fastapi.exceptions import HTTPException
 from datetime import datetime,timezone,timedelta
 import os
+from icecream import ic
 from dotenv import load_dotenv
 load_dotenv
 
@@ -28,11 +29,12 @@ def create_access_token(refresh_token:str):
         )
     
     except Exception as e:
+        ic(f"Invalid Token Or something went wrong {e}")
         raise HTTPException(
             status_code=500,
             detail=f"Invalid Token Or something went wrong {e}"
         )
-
+ 
 def create_refresh_token(jwt_payload:dict):
     try:
         jwt_payload['exp']=datetime.now(timezone.utc)+timedelta(days=REFRESH_TOKEN_EXP_DAYS)

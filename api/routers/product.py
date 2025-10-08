@@ -22,7 +22,7 @@ async def add_product(
     category:ProductCategoryEnum=Form(...),
     images:List[UploadFile]=File(...),
     is_latest:bool=Form(False),
-    session:AsyncSession=Depends(get_async_db),
+    session:AsyncSession=Depends(get_async_db)
 ):
     # need to be change bgt
     return await ProductCrud(
@@ -36,15 +36,16 @@ async def add_product(
         images=images,
         is_latest=is_latest,
         baseurl=request.base_url.__str__()
+
     )
 
 @router.delete("/product")
 async def delete_product(del_inp:ProductDeleteSchema,session:AsyncSession=Depends(get_async_db)):
     return await ProductCrud(session=session,user_id='').delete_product(product_id=del_inp.product_id)
 
-@router.get('/product')
-async def fetch_product(latest:Optional[bool]=Query(False),session:AsyncSession=Depends(get_async_db)):
-    return await ProductCrud(session=session,user_id='').fetch_product(latest)
+@router.get('/products')
+async def fetch_product(latest:Optional[bool]=Query(False),session:AsyncSession=Depends(get_async_db),user_id:str=Depends(verify)):
+    return await ProductCrud(session=session,user_id=user_id).fetch_product(latest)
 
 @router.get('/{product_id}/{image_id}')
 async def fetch_product_image(product_id:str,image_id:str,session:AsyncSession=Depends(get_async_db)):

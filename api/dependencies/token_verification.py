@@ -10,7 +10,13 @@ from database.models.users import Users
 async def verify(request:Request,session:AsyncSession=Depends(get_async_db)):
     try:
         bearer_token=request.headers.get("Authorization")
-        ic(bearer_token,not bearer_token, 'Bearer' not in bearer_token)
+        if not bearer_token:
+            raise HTTPException(
+                status_code=401,
+                detail="Authorization header missing"
+            )
+        
+        ic(bearer_token)
         ic('here')
         if not bearer_token and 'Bearer' not in bearer_token:
             raise HTTPException(
@@ -28,13 +34,14 @@ async def verify(request:Request,session:AsyncSession=Depends(get_async_db)):
                     status_code=404,
                     detail="user not found"
                 )
-            await session.close_all()
+            await session.close()
             return user_id
     
     except HTTPException:
         raise
 
     except Exception as e:
+        ic(f"something went wrong while verifying token {e}")
         raise HTTPException(
             status_code=500,
             detail=f"something went wrong while verifying token {e}"

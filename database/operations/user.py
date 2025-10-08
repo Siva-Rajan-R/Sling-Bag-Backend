@@ -146,8 +146,6 @@ class UserCartCrud:
                     Products.description,
                     Products.price,
                     Products.image_urls
-
-
                 )
                 .join(Products,Products.id==UsersCart.product_id,full=True,isouter=True)
                 .where(UsersCart.user_id==self.user_id)
@@ -192,6 +190,7 @@ class UsersCrud:
         try:
             async with self.session.begin():
                 user_id=(await self.session.execute(select(Users.id).where(Users.email==email))).scalar_one_or_none()
+                ic(user_id)
                 if not user_id:
                     user_id=create_unique_id(user_name)
 
