@@ -1,7 +1,7 @@
-from database.models.users import UsersAddress,UsersCart,Users
-from database.models.products import Products
+from database.models.pg_models.users import UsersAddress,UsersCart,Users
+from database.models.pg_models.products import Products
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import update,delete,select
+from sqlalchemy import update,delete,select,and_
 from sqlalchemy import func
 from datetime import datetime,timedelta,timezone
 from fastapi.exceptions import HTTPException
@@ -65,10 +65,19 @@ class UserAddressCrud:
                 )
             )).mappings().all()
             ic(user_adddress)
+            if user_adddress==[]:
+                return {
+                'street':'' ,
+                'city':'',
+                'state':'',
+                'zipcode':'',
+                'country':'',
+                'mobile_number':''
+            }
             data=user_adddress[0]['address'].split(',')
             ic(data)
             return {
-                'street':data[0],
+                'street':data[0] ,
                 'city':data[1],
                 'state':data[2],
                 'zipcode':data[3],
@@ -103,7 +112,11 @@ class UserCartCrud:
                         detail='product id not found'
                     )
                 
-                cart_to_update=update(UsersCart).where(UsersCart.product_id==product_id).values(
+                if quantity<=0:
+                    await self.session.execute(delete(UsersCart).where(and_(UsersCart.product_id==product_id,UsersCart.user_id==self.user_id)))
+                    return 'User Cart addedd or updated successfully'
+                
+                cart_to_update=update(UsersCart).where(and_(UsersCart.product_id==product_id,UsersCart.user_id==self.user_id)).values(
                     quantity=quantity,
                     total_price=quantity*product_price
                 ).returning(UsersCart.id)
@@ -122,7 +135,7 @@ class UserCartCrud:
                         )
                     )
 
-                return "user cart added successfully"
+                return "user cart added or updated successfully"
         
         except HTTPException:
             raise
@@ -132,6 +145,29 @@ class UserCartCrud:
             raise HTTPException(
                 status_code=500,
                 detail=f"soemthing went wrong while adding a user cart {e}"
+            )
+        
+    async def delete(self,product_id:str):
+        try:
+            async with self.session.begin():
+                cart_product_todel=delete(UsersCart).where(and_(UsersCart.product_id==product_id,UsersCart.user_id==self.user_id)).returning(UsersCart.id)
+                cart_id=(await self.session.execute(cart_product_todel)).scalar_one_or_none()
+                if not cart_id:
+                    raise HTTPException(
+                        status_code=404,
+                        detail='invalid product or user'
+                    )
+                
+                return "user cart product deleted successfully"
+        
+        except HTTPException:
+            raise
+
+        except Exception as e:
+            ic(f"soemthing went wrong while deleting a user cart {e}")
+            raise HTTPException(
+                status_code=500,
+                detail=f"soemthing went wrong while deleting a user cart {e}"
             )
     
     async def fetch_user_cart(self):

@@ -1,7 +1,7 @@
 from sqlalchemy import select,delete,update
-from database.models.orders import Orders,OrderStatusEnum
-from database.models.users import UsersCart,Users,UsersAddress
-from database.operations.user import UserCartCrud,HTTPException
+from database.models.pg_models.orders import Orders,OrderStatusEnum
+from database.models.pg_models.users import UsersCart,Users,UsersAddress
+from database.operations.pg_operations.user import UserCartCrud,HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from datetime import datetime,timezone
 from security.generate_unique_id import create_unique_id
@@ -119,9 +119,9 @@ class OrdersCrud:
                 UsersAddress.mobile_number,
                 UsersAddress.address,
             ).join(
-                Users,Orders.user_id==Users.id,isouter=True,full=True
+                Users,Orders.user_id==Users.id,isouter=True
             ).join(
-                UsersAddress,UsersAddress.user_id==Orders.user_id,isouter=True,full=True
+                UsersAddress,UsersAddress.user_id==Orders.user_id,isouter=True
             )
             
             if isfor_all_orders:

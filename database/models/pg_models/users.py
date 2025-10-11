@@ -1,6 +1,6 @@
 from sqlalchemy import Integer,String,Boolean,Column,Enum,ARRAY,ForeignKey,LargeBinary,TIMESTAMP
 from sqlalchemy.orm import relationship
-from database.main import Base
+from configs.pg_config import Base
 
 class UsersAddress(Base):
     __tablename__="users_address"

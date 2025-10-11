@@ -1,7 +1,7 @@
 from sqlalchemy import select,delete,update,func,or_
-from database.models.products import Products,ProductsImages,ProductCategoryEnum
-from database.models.users import UsersCart
-from database.operations.user import UserCartCrud,HTTPException
+from database.models.pg_models.products import Products,ProductsImages,ProductCategoryEnum
+from database.models.pg_models.users import UsersCart
+from database.operations.pg_operations.user import UserCartCrud,HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from datetime import datetime,timezone
 from security.generate_unique_id import create_unique_id
@@ -20,7 +20,7 @@ class ProductCrud(__ProductCrudInputs):
     async def add_product(self,title:str,description:str,price:int,category:ProductCategoryEnum,images:List[UploadFile],baseurl:str,is_latest:bool=False):
         try:
             async with self.session.begin():
-
+                
                 product_id=create_unique_id(title)
                 utc=datetime.now(timezone.utc)
                   # image id will be unique for each product
@@ -95,7 +95,7 @@ class ProductCrud(__ProductCrudInputs):
                 detail=f"something went wrong while deleting product {e}"
             )
         
-    async def fetch_product(self,latest:Optional[bool]=False):
+    async def fetch_products(self,latest:Optional[bool]=False):
         try:
             condition=(or_(Products.is_latest==True,Products.is_latest==False))
             if latest:
@@ -111,11 +111,6 @@ class ProductCrud(__ProductCrudInputs):
                     Products.category,
                     Products.image_urls,
                     Products.is_latest,
-                    func.coalesce(UsersCart.quantity,0).label('cart_quantity'),
-                ).join(
-                    UsersCart,
-                    (UsersCart.product_id==Products.id)&(UsersCart.user_id==self.user_id),
-                    isouter=True
                 ).where(
                     condition
                 )
@@ -123,6 +118,40 @@ class ProductCrud(__ProductCrudInputs):
             )
 
             return {'products':products.mappings().all()}
+        
+        except HTTPException:
+            raise 
+
+        except Exception as e:
+            raise HTTPException(
+                status_code=500,
+                detail=f"something went wrong while fetching products {e}"
+            )
+    
+    async def fetch_product_info(self,product_id):
+        try:
+            products=await self.session.execute(
+                select(
+                    Products.id,
+                    Products.title,
+                    Products.description,
+                    Products.price,
+                    Products.category,
+                    Products.image_urls,
+                    Products.is_latest,
+                    func.coalesce(UsersCart.quantity,0).label('cart_quantity'),
+                ).join(
+                    UsersCart,
+                    (UsersCart.product_id==Products.id)&(UsersCart.user_id==self.user_id),
+                    isouter=True
+                ).
+                where(
+                    product_id==Products.id
+                )
+            
+            )
+
+            return {'product':products.mappings().first()}
         
         except HTTPException:
             raise 

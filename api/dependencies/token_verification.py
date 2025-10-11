@@ -3,9 +3,9 @@ from fastapi.requests import Request
 from fastapi.exceptions import HTTPException
 from fastapi import Depends
 from icecream import ic
-from database.main import get_async_db,AsyncSession
+from configs.pg_config import get_async_db,AsyncSession
 from sqlalchemy import select
-from database.models.users import Users
+from database.models.pg_models.users import Users
 
 async def verify(request:Request,session:AsyncSession=Depends(get_async_db)):
     try:
@@ -13,7 +13,7 @@ async def verify(request:Request,session:AsyncSession=Depends(get_async_db)):
         if not bearer_token:
             raise HTTPException(
                 status_code=401,
-                detail="Authorization header missing"
+                detail={'msg':"Authorization header missing",'logout':True}
             )
         
         ic(bearer_token)
@@ -28,14 +28,15 @@ async def verify(request:Request,session:AsyncSession=Depends(get_async_db)):
         verified_token=verify_token(token=token,token_key=ACCESS_TOKEN_KEY,token_alg=JWT_ALG)
         if verified_token:
             user_id=verified_token['user_id']
-            verified_user_id=(await session.execute(select(Users.id).where(Users.id==user_id))).scalar_one_or_none()
-            if not verified_user_id:
+            verified_user=(await session.execute(select(Users.id,Users.email).where(Users.id==user_id))).mappings().first()
+            if not verified_user:
                 raise HTTPException(
                     status_code=404,
                     detail="user not found"
                 )
             await session.close()
-            return user_id
+            ic(verified_user)
+            return verified_user
     
     except HTTPException:
         raise

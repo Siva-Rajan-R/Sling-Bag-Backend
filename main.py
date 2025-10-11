@@ -1,15 +1,41 @@
 from fastapi import FastAPI
-from api.routers import order,user,product
-from database.main import Engine,Base
+from api.routers import order,user,product,auth
+from configs.pg_config import Base,Engine
 from fastapi.middleware.cors import CORSMiddleware
+from icecream import ic
+from contextlib import asynccontextmanager
 
-app=FastAPI()
 
+# FastApi App Lifecycle Manager
+@asynccontextmanager
+async def lifespan(app : FastAPI):
+    try:
+        async with Engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+        ic("Database init Successfully")
+
+        yield
+    
+    except Exception as e:
+        ic(f"FastApi Startup Failed : {e}")
+    
+    finally:
+        ic("FastApi Shutdown Successfully")
+
+
+
+# init of FastAPI app
+app=FastAPI(lifespan=lifespan)
+
+
+# Including Fastapi Routes
+app.include_router(auth.router)
 app.include_router(user.router)
 app.include_router(product.router)
 app.include_router(order.router)
 
 
+# Middlewares
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -17,7 +43,3 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-@app.on_event("startup")
-async def on_startup():
-    async with Engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)

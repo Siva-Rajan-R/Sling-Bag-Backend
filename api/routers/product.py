@@ -1,10 +1,9 @@
-from fastapi import APIRouter,Form,File,UploadFile,Depends,Request,Query
+from fastapi import APIRouter,Form,File,UploadFile,Depends,Request,Query,HTTPException
 from fastapi.responses import StreamingResponse,Response
 from input_formats.enums.product_enums import ProductCategoryEnum
 from typing import List
-from database.operations.product import ProductCrud,AsyncSession
-from database.main import get_async_db
-from api.schemas.product import ProductDeleteSchema
+from database.operations.pg_operations.product import ProductCrud,AsyncSession
+from configs.pg_config import get_async_db
 from api.dependencies.token_verification import verify
 from typing import Optional
 
@@ -22,12 +21,18 @@ async def add_product(
     category:ProductCategoryEnum=Form(...),
     images:List[UploadFile]=File(...),
     is_latest:bool=Form(False),
-    session:AsyncSession=Depends(get_async_db)
+    session:AsyncSession=Depends(get_async_db),
+    user:dict=Depends(verify)
 ):
     # need to be change bgt
+    if user['email']!='siva967763@gmail.com':
+        raise HTTPException(
+            status_code=401,
+            detail={'msg':'Unauthorized access','logout':True}
+        )
     return await ProductCrud(
         session=session,
-        user_id=""
+        user_id=user['id']
     ).add_product(
         title=title,
         description=description,
@@ -36,16 +41,35 @@ async def add_product(
         images=images,
         is_latest=is_latest,
         baseurl=request.base_url.__str__()
-
     )
 
 @router.delete("/product")
-async def delete_product(del_inp:ProductDeleteSchema,session:AsyncSession=Depends(get_async_db)):
-    return await ProductCrud(session=session,user_id='').delete_product(product_id=del_inp.product_id)
+async def delete_product(product_id:str=Query(...),session:AsyncSession=Depends(get_async_db),user:dict=Depends(verify)):
+    if user['email']!='siva967763@gmail.com':
+        raise HTTPException(
+            status_code=401,
+            detail={'msg':'Unauthorized access','logout':True}
+        )
+    return await ProductCrud(session=session,user_id=user['id']).delete_product(product_id=product_id)
 
 @router.get('/products')
-async def fetch_product(latest:Optional[bool]=Query(False),session:AsyncSession=Depends(get_async_db),user_id:str=Depends(verify)):
-    return await ProductCrud(session=session,user_id=user_id).fetch_product(latest)
+async def fetch_product(request:Request,latest:Optional[bool]=Query(False),session:AsyncSession=Depends(get_async_db)):
+    return await ProductCrud(session=session,user_id='').fetch_products(latest)
+    # raise HTTPException(status_code=401,detail={'msg':'testing','logout':True})
+
+@router.get('/products/{product_id}')
+async def get_product_info(request:Request,product_id:str,cart_info:Optional[bool]=Query(False),session:AsyncSession=Depends(get_async_db)):
+    user_id=''
+    if cart_info:
+        user_id=(await verify(request=request,session=session))['id']
+
+    product=await ProductCrud(session=session,user_id=user_id).fetch_product_info(product_id)
+    if not product['product']:
+        raise HTTPException(
+            status_code=404,
+            detail="Product Not Found"
+        )
+    return product
 
 @router.get('/{product_id}/{image_id}')
 async def fetch_product_image(product_id:str,image_id:str,session:AsyncSession=Depends(get_async_db)):

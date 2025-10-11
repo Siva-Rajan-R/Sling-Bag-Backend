@@ -1,7 +1,7 @@
 from sqlalchemy import Integer,String,Boolean,Column,Enum,ARRAY,ForeignKey,LargeBinary,TIMESTAMP
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import relationship
-from database.main import Base
+from configs.pg_config import Base
 from input_formats.enums.order_enums import OrderStatusEnum
 from input_formats.dicts.product_dict import ProductDict
 
