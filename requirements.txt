@@ -7,5 +7,7 @@ httpx
 dotenv
 pyjwt
 uvicorn
+gunicorn
 asyncpg
 python-multipart
+uvloop

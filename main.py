@@ -4,6 +4,11 @@ from configs.pg_config import Base,Engine
 from fastapi.middleware.cors import CORSMiddleware
 from icecream import ic
 from contextlib import asynccontextmanager
+import sys
+
+if sys.platform!='win32':
+    import uvloop,asyncio
+    asyncio.set_event_loop_policy(uvloop.EventLoopPolicy())
 
 
 # FastApi App Lifecycle Manager
