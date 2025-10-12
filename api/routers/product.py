@@ -6,6 +6,9 @@ from database.operations.pg_operations.product import ProductCrud,AsyncSession
 from configs.pg_config import get_async_db
 from api.dependencies.token_verification import verify
 from typing import Optional
+import os
+from dotenv import load_dotenv
+load_dotenv()
 
 router=APIRouter(
     tags=["Product CRUD"]
@@ -25,7 +28,7 @@ async def add_product(
     user:dict=Depends(verify)
 ):
     # need to be change bgt
-    if user['email']!='siva967763@gmail.com':
+    if user['email']!=os.getenv("ADMIN_EMAIL"):
         raise HTTPException(
             status_code=401,
             detail={'msg':'Unauthorized access','logout':True}
@@ -45,7 +48,7 @@ async def add_product(
 
 @router.delete("/product")
 async def delete_product(product_id:str=Query(...),session:AsyncSession=Depends(get_async_db),user:dict=Depends(verify)):
-    if user['email']!='siva967763@gmail.com':
+    if user['email']!=os.getenv("ADMIN_EMAIL"):
         raise HTTPException(
             status_code=401,
             detail={'msg':'Unauthorized access','logout':True}

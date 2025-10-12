@@ -5,6 +5,9 @@ from database.operations.pg_operations.order import OrdersCrud,AsyncSession
 from configs.pg_config import get_async_db
 from api.schemas.order import OrderStatusUpdateSchema
 from api.dependencies.token_verification import verify
+import os
+from dotenv import load_dotenv
+load_dotenv()
 
 router=APIRouter(
     tags=["Order CRUD"]
@@ -16,7 +19,7 @@ async def add_order(session:AsyncSession=Depends(get_async_db),user:dict=Depends
 
 @router.put("/order/status")
 async def update_order_status(ord_sts_inp:OrderStatusUpdateSchema,session:AsyncSession=Depends(get_async_db),user:dict=Depends(verify)):
-    if user['email']!='siva967763@gmail.com':
+    if user['email']!=os.getenv("ADMIN_EMAIL"):
         raise HTTPException(
             status_code=401,
             detail={'msg':'Unauthorized access','logout':True}
@@ -25,7 +28,7 @@ async def update_order_status(ord_sts_inp:OrderStatusUpdateSchema,session:AsyncS
 
 @router.delete("/order")
 async def delete_order(session:AsyncSession=Depends(get_async_db),user:dict=Depends(verify)):
-    if user['email']!='siva967763@gmail.com':
+    if user['email']!=os.getenv("ADMIN_EMAIL"):
         raise HTTPException(
             status_code=401,
             detail={'msg':'Unauthorized access','logout':True}
@@ -34,7 +37,7 @@ async def delete_order(session:AsyncSession=Depends(get_async_db),user:dict=Depe
 
 @router.get("/orders")
 async def fetch_orders(all:bool=Query(False),session:AsyncSession=Depends(get_async_db),user:dict=Depends(verify)):
-    if all==True and user['email']!='siva967763@gmail.com':
+    if all==True and user['email']!=os.getenv("ADMIN_EMAIL"):
         raise HTTPException(
             status_code=401,
             detail={'msg':'Unauthorized access','logout':True}

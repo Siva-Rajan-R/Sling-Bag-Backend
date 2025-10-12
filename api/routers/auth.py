@@ -22,7 +22,7 @@ async def userLogin(request:Request):
     async with httpx.AsyncClient(timeout=60) as req:
         apikey=os.getenv("DEB_USER_AUTH_APIKEY")
         ic(request.headers.get('origin'))
-        if request.headers.get('origin')=='http://localhost:5174':
+        if request.headers.get('origin')==os.getenv("ADMIN_FRONTEND_BASEURL"):
             apikey=os.getenv('DEB_ADMIN_AUTH_APIKEY')
         res=await req.post(f'{os.getenv("DEB_AUTH_BASE_URL")}/auth',json={'apikey':apikey})
     if res.status_code==200:
@@ -48,12 +48,12 @@ async def userCallBack(code:str,response:Response,request:Request,redirect_for:O
         ic(tokens)
         token_code=secrets.token_urlsafe(32)
         role='user'
-        if decoded['email']=='siva967763@gmail.com':
+        if decoded['email']==os.getenv("ADMIN_EMAIL"):
             role='admin'
-        redirect_url='http://localhost:5173'
+        redirect_url=os.getenv("USER_FRONTEND_BASEURL")
         tokens_to_send={"access_token":tokens["access_token"],"refresh_token":tokens["refresh_token"],'role':role}
         if role=='admin' and redirect_for=='admin':
-            redirect_url='http://localhost:5174'
+            redirect_url=os.getenv("ADMIN_FRONTEND_BASEURL")
             tokens_to_send={'token':tokens["access_token"],'role':role}
 
         TOKENS[token_code]=tokens_to_send

@@ -123,6 +123,7 @@ class ProductCrud(__ProductCrudInputs):
             raise 
 
         except Exception as e:
+            ic(f"something went wrong while fetching products {e}")
             raise HTTPException(
                 status_code=500,
                 detail=f"something went wrong while fetching products {e}"
