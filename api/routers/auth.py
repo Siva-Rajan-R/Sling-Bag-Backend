@@ -5,17 +5,101 @@ from configs.pg_config import get_async_db
 import httpx,jwt
 from api.dependencies.token_revocation import revoke
 from icecream import ic
-import secrets,os
+import secrets,os,random
 from dotenv import load_dotenv
 from typing import Optional,Literal
 from constants.temp_data import TOKENS
+from pydantic import BaseModel, EmailStr
+from utils.mailer import send_otp_email
+
 load_dotenv()
 
 router=APIRouter(
     tags=["Authentication"]
 )
 
+TEMP_OTPS = {} # Format: { "email@example.com": "123456" }
 
+class OTPSendRequest(BaseModel):
+    email: EmailStr
+
+class OTPVerifyRequest(BaseModel):
+    email: EmailStr
+    otp: str
+
+
+@router.post('/auth/otp/send')
+async def send_otp(request_data: OTPSendRequest):
+    email = request_data.email
+    # Generate 6 digit OTP
+    otp = str(random.randint(100000, 999999))
+    TEMP_OTPS[email] = otp
+    
+    # Send email
+    success = send_otp_email(email, otp)
+    if success:
+        return {"message": "OTP sent successfully"}
+    else:
+        raise HTTPException(status_code=500, detail="Failed to send OTP email")
+
+@router.post('/auth/otp/verify')
+async def verify_otp(request_data: OTPVerifyRequest, session: AsyncSession = Depends(get_async_db)):
+    email = request_data.email
+    otp = request_data.otp
+
+    if email not in TEMP_OTPS or TEMP_OTPS[email] != otp:
+        raise HTTPException(status_code=400, detail="Invalid or expired OTP")
+
+    # OTP is valid, remove it
+    del TEMP_OTPS[email]
+
+    # Deriving a simple username and default profile pic
+    user_name = email.split("@")[0]
+    profile_url = "https://ui-avatars.com/api/?name=" + user_name
+
+    # Create or fetch user in DB
+    tokens = await UsersCrud(session=session).add_user(user_name=user_name, email=email, profile_url=profile_url)
+    
+    role = 'user'
+    if email == os.getenv("ADMIN_EMAIL"):
+        role = 'admin'
+
+    return {
+        "access_token": tokens["access_token"],
+        "refresh_token": tokens["refresh_token"],
+        "user_name": user_name,
+        "profile_picture": profile_url,
+        "role": role
+    }
+
+
+@router.post('/auth/admin/otp/verify')
+async def verify_admin_otp(request_data: OTPVerifyRequest, session: AsyncSession = Depends(get_async_db)):
+    email = request_data.email
+    otp = request_data.otp
+
+    if email != os.getenv("ADMIN_EMAIL"):
+        raise HTTPException(status_code=403, detail="Unauthorized: Admin access required.")
+
+    if email not in TEMP_OTPS or TEMP_OTPS[email] != otp:
+        raise HTTPException(status_code=400, detail="Invalid or expired OTP")
+
+    # OTP is valid, remove it
+    del TEMP_OTPS[email]
+
+    user_name = email.split("@")[0]
+    profile_url = "https://ui-avatars.com/api/?name=" + user_name
+
+    # Create or fetch user in DB
+    tokens = await UsersCrud(session=session).add_user(user_name=user_name, email=email, profile_url=profile_url)
+    
+    return {
+        "access_token": tokens["access_token"],
+        "refresh_token": tokens["refresh_token"],
+        "user_name": user_name,
+        "profile_picture": profile_url,
+        "role": 'admin'
+    }
 
 @router.get('/auth/user')
 async def userLogin(request:Request):

@@ -69,6 +69,28 @@ class ProductCrud(__ProductCrudInputs):
                 status_code=500,
                 detail=f"something went wrong while adding product {e}"
             )
+    async def update_product(self, product_id: str, title: str, description: str, price: int, category: ProductCategoryEnum, is_latest: bool):
+        try:
+            async with self.session.begin():
+                product_toupdate = update(Products).where(Products.id == product_id).values(
+                    title=title,
+                    description=description,
+                    price=price,
+                    category=category,
+                    is_latest=is_latest
+                ).returning(Products.id)
+                
+                updated_id = (await self.session.execute(product_toupdate)).scalar_one_or_none()
+                if updated_id:
+                    return "Product updated successfully"
+                
+                raise HTTPException(status_code=404, detail="Product id not found")
+        except HTTPException:
+            raise
+        except Exception as e:
+            ic(f"something went wrong while updating product {e}")
+            raise HTTPException(status_code=500, detail=f"something went wrong while updating product {e}")
+
     # pending implementation for verify user is admin or not
     async def delete_product(self,product_id):
         try:

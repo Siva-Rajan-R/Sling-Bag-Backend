@@ -19,7 +19,7 @@ class OrdersCrud:
             if isinstance(v, Enum):   # convert any enum
                 d[k] = v.value
         return d
-    async def add_order(self):
+    async def add_order(self, payment_method: str = "COD"):
         try:
             async with self.session.begin():
                 user_cart=await UserCartCrud(session=self.session,user_id=self.user_id).fetch_user_cart()
@@ -31,6 +31,7 @@ class OrdersCrud:
                         user_id=self.user_id,
                         products=products,
                         status=OrderStatusEnum.WAITING,
+                        payment_method=payment_method,
                         datetime=datetime.now(timezone.utc)
                     )
 
@@ -83,7 +84,7 @@ class OrdersCrud:
             )
     
     # pending implementation for verify user is admin or not
-    async def delete_order(self):
+    async def delete_order(self, order_id: int):
         try:
             async with self.session.begin():
                 order_sts_toupdate=delete(Orders).where(Orders.id==order_id).returning(Orders.id)
@@ -113,6 +114,7 @@ class OrdersCrud:
                 Orders.id,
                 Orders.products,
                 Orders.status,
+                Orders.payment_method,
                 Orders.datetime,
                 Users.name,
                 Users.email,

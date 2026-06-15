@@ -11,6 +11,7 @@ class Orders(Base):
     user_id=Column(String,ForeignKey('users.id',ondelete="CASCADE"),nullable=False)
     products=Column(JSONB,default=list,nullable=False) #{'product_id','qauntity',total_price'}
     status=Column(Enum(OrderStatusEnum),nullable=False)
+    payment_method=Column(String,nullable=False,default="COD")
     datetime=Column(TIMESTAMP(timezone=True),nullable=False)
 
     user=relationship("Users",back_populates='user_order')

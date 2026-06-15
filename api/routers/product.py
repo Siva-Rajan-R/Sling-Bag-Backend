@@ -46,6 +46,34 @@ async def add_product(
         baseurl=request.base_url.__str__()
     )
 
+@router.put("/product")
+async def update_product(
+    product_id:str=Form(...),
+    title:str=Form(...),
+    description:str=Form(...),
+    price:float=Form(...),
+    category:ProductCategoryEnum=Form(...),
+    is_latest:bool=Form(False),
+    session:AsyncSession=Depends(get_async_db),
+    user:dict=Depends(verify)
+):
+    if user['email']!=os.getenv("ADMIN_EMAIL"):
+        raise HTTPException(
+            status_code=401,
+            detail={'msg':'Unauthorized access','logout':True}
+        )
+    return await ProductCrud(
+        session=session,
+        user_id=user['id']
+    ).update_product(
+        product_id=product_id,
+        title=title,
+        description=description,
+        price=price,
+        category=category,
+        is_latest=is_latest
+    )
+
 @router.delete("/product")
 async def delete_product(product_id:str=Query(...),session:AsyncSession=Depends(get_async_db),user:dict=Depends(verify)):
     if user['email']!=os.getenv("ADMIN_EMAIL"):
