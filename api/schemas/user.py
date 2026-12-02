@@ -9,3 +9,4 @@ class UserAddressSchema(BaseModel):
 class UserCartSchema(BaseModel):
     product_id:str
     quantity:int
+    custom_instruction:Optional[str]=None

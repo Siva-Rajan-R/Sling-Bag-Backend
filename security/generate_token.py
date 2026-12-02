@@ -5,10 +5,10 @@ from datetime import datetime,timezone,timedelta
 import os
 from icecream import ic
 from dotenv import load_dotenv
-load_dotenv
+load_dotenv()
 
-ACCESS_TOKEN_KEY=""
-REFRESH_TOKEN_KEY=""
+ACCESS_TOKEN_KEY=os.getenv("ACCESS_TOKEN_KEY", "sling_bag_access_secret_key_default")
+REFRESH_TOKEN_KEY=os.getenv("REFRESH_TOKEN_KEY", "sling_bag_refresh_secret_key_default")
 JWT_ALG="HS256"
 ACCESS_TOKEN_EXP_MIN=15
 REFRESH_TOKEN_EXP_DAYS=7

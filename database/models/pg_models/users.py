@@ -19,6 +19,7 @@ class UsersCart(Base):
     product_id=Column(String)
     quantity=Column(Integer)
     total_price=Column(Integer)
+    custom_instruction=Column(String,nullable=True)
     datetime=Column(TIMESTAMP(timezone=True),nullable=False)
 
     user=relationship("Users",back_populates='user_cart')

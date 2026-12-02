@@ -22,7 +22,9 @@ from database.operations.pg_operations.user import UserCartCrud
 from api.schemas.order import RazorpayVerifySchema
 
 def get_razorpay_client():
-    return razorpay.Client(auth=(os.getenv("RAZORPAY_KEY_ID", "dummy_key_id"), os.getenv("RAZORPAY_KEY_SECRET", "dummy_secret")))
+    key_id = os.getenv("RAZORPAY_KEY_ID", "dummy_key_id").strip('"\'')
+    key_secret = os.getenv("RAZORPAY_KEY_SECRET", "dummy_secret").strip('"\'')
+    return razorpay.Client(auth=(key_id, key_secret))
 
 @router.post('/order/razorpay/create')
 async def create_razorpay_order(session:AsyncSession=Depends(get_async_db), user:dict=Depends(verify)):

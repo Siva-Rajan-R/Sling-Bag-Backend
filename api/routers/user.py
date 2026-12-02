@@ -23,7 +23,7 @@ async def fetch_address(session:AsyncSession=Depends(get_async_db),user:dict=Dep
 # for user cart
 @router.post("/user/cart")
 async def add_user_cart(prod_inp:UserCartSchema,session:AsyncSession=Depends(get_async_db),user:dict=Depends(verify)):
-    return await UserCartCrud(session=session,user_id=user['id']).add_update(product_id=prod_inp.product_id,quantity=prod_inp.quantity)
+    return await UserCartCrud(session=session,user_id=user['id']).add_update(product_id=prod_inp.product_id,quantity=prod_inp.quantity,custom_instruction=prod_inp.custom_instruction)
 
 @router.delete('/user/cart')
 async def delete_user_cart(product_id:str=Query(None),session:AsyncSession=Depends(get_async_db),user:dict=Depends(verify)):

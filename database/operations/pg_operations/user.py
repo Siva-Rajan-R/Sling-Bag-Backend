@@ -10,6 +10,7 @@ from pydantic import EmailStr
 from security.generate_unique_id import create_unique_id
 from security.generate_token import create_access_token,create_refresh_token
 from icecream import ic
+from typing import Optional
 
 
 class UserAddressCrud:
@@ -101,36 +102,47 @@ class UserCartCrud:
         self.user_id=user_id
 
     # pending implementation for user verification
-    async def add_update(self,product_id:str,quantity:int):
+    async def add_update(self, product_id: str, quantity: int, custom_instruction: Optional[str] = None):
         try:
             async with self.session.begin():
-                product_price=(await self.session.execute(select(Products.price).where(Products.id==product_id))).scalar_one_or_none()
-                ic(product_price)
-                if not product_price:
+                product = (await self.session.execute(
+                    select(Products.price, Products.offer_price).where(Products.id == product_id)
+                )).mappings().first()
+                ic(product)
+                if not product:
                     raise HTTPException(
                         status_code=404,
                         detail='product id not found'
                     )
                 
-                if quantity<=0:
-                    await self.session.execute(delete(UsersCart).where(and_(UsersCart.product_id==product_id,UsersCart.user_id==self.user_id)))
-                    return 'User Cart addedd or updated successfully'
-                
-                cart_to_update=update(UsersCart).where(and_(UsersCart.product_id==product_id,UsersCart.user_id==self.user_id)).values(
-                    quantity=quantity,
-                    total_price=quantity*product_price
+                # Effective unit price calculation
+                unit_price = product['offer_price'] if (product['offer_price'] and product['offer_price'] > 0) else product['price']
+
+                if quantity <= 0:
+                    await self.session.execute(delete(UsersCart).where(and_(UsersCart.product_id == product_id, UsersCart.user_id == self.user_id)))
+                    return 'User Cart added or updated successfully'
+
+                update_vals = {
+                    "quantity": quantity,
+                    "total_price": quantity * unit_price
+                }
+                if custom_instruction is not None:
+                    update_vals["custom_instruction"] = custom_instruction
+
+                cart_to_update = update(UsersCart).where(and_(UsersCart.product_id == product_id, UsersCart.user_id == self.user_id)).values(
+                    **update_vals
                 ).returning(UsersCart.id)
 
-                cart_id=(await self.session.execute(cart_to_update)).scalar_one_or_none()
+                cart_id = (await self.session.execute(cart_to_update)).scalar_one_or_none()
                 ic(cart_id)
                 if not cart_id:
-                    ic("ulla")
                     self.session.add(
                         UsersCart(
                             user_id=self.user_id,
                             product_id=product_id,
                             quantity=quantity,
-                            total_price=quantity*product_price,
+                            total_price=quantity * unit_price,
+                            custom_instruction=custom_instruction,
                             datetime=datetime.now(timezone.utc)
                         )
                     )
@@ -141,10 +153,10 @@ class UserCartCrud:
             raise
 
         except Exception as e:
-            ic(f"soemthing went wrong while adding a user cart {e}")
+            ic(f"something went wrong while adding a user cart {e}")
             raise HTTPException(
                 status_code=500,
-                detail=f"soemthing went wrong while adding a user cart {e}"
+                detail=f"something went wrong while adding a user cart {e}"
             )
         
     async def delete(self,product_id:str):
@@ -164,30 +176,34 @@ class UserCartCrud:
             raise
 
         except Exception as e:
-            ic(f"soemthing went wrong while deleting a user cart {e}")
+            ic(f"something went wrong while deleting a user cart {e}")
             raise HTTPException(
                 status_code=500,
-                detail=f"soemthing went wrong while deleting a user cart {e}"
+                detail=f"something went wrong while deleting a user cart {e}"
             )
     
     async def fetch_user_cart(self):
         try:
-            user_carts=await self.session.execute(
+            user_carts = await self.session.execute(
                 select(
                     UsersCart.product_id,
                     UsersCart.quantity,
                     UsersCart.total_price,
+                    UsersCart.custom_instruction,
                     Products.category,
                     Products.title,
                     Products.description,
                     Products.price,
+                    Products.offer_price,
+                    Products.label,
+                    Products.is_customizable,
                     Products.image_urls
                 )
-                .join(Products,Products.id==UsersCart.product_id,full=True,isouter=True)
-                .where(UsersCart.user_id==self.user_id)
+                .join(Products, Products.id == UsersCart.product_id, full=True, isouter=True)
+                .where(UsersCart.user_id == self.user_id)
             )
 
-            return {'user_carts':user_carts.mappings().all()}
+            return {'user_carts': user_carts.mappings().all()}
         
         except HTTPException:
             raise
